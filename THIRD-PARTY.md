@@ -93,6 +93,14 @@ Quartus megafunction output beside them (`mf_pllbase`, `pin_ddio_clk`,
 `build_id_gen.tcl` is Altera's reference design (Altera Reference Design
 License), trimmed by Analogue.
 
+### Analogizer layer – GPL-3.0-or-later and GPL-2.0-or-later (analogizer branch)
+`pocket/src/fpga/analogizer/` is RndMnkIII's Analogizer support, as in his
+other cores: the wrapper and the N64 / PlayStation readers are
+GPL-3.0-or-later; `openFPGA_Pocket_Analogizer*`, the scandoubler, HQ2x,
+the Y/C encoder, the SNAC controller readers and the PS/2 reader keep the
+licences and credits in their own headers (several are GPL-2.0-or-later, from
+MiSTer and its contributors). The combination with this core stays GPL-3.0.
+
 ## Written for this core
 
 Everything else under `rtl/`, `sim/`, `tools/` and `pocket/` is

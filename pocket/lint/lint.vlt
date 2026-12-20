@@ -3,6 +3,10 @@
 // their own, and they are used unmodified.
 lint_off -file "*/third_party/*"
 lint_off -file "*/pocket/src/fpga/apf/*"
+// The Analogizer layer and its RTL are RndMnkIII's, shared by his other cores
+// and benched in analogizer/sim; linted here for errors and for the ports and
+// widths of core_top's connections only.
+lint_off -file "*/pocket/src/fpga/analogizer/*"
 lint_off -file "*/pocket/src/fpga/core/core_bridge_cmd.v"
 lint_off -file "*/pocket/src/fpga/core/pin_ddio_clk.v"
 lint_off -file "*/pocket/src/fpga/core/mf_pllbase*"

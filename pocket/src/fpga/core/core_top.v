@@ -23,12 +23,20 @@
 //   0x00000000-   ROM image data slot -> SDRAM          pocket_rom_loader
 //   0xF0000000    game id (instance JSON memory_writes) r/w
 //   0xF1000000-   options (interact.json)               r/w, see below
+//   0xF7000000-   Analogizer settings (analogizer.bin)   r/w, analogizer_layer
 //   0xF8000000-   APF command bridge                    core_bridge_cmd
 //
 // DATA SLOTS (dist/Cores/frazilpop.World Rally/data.json), in table order:
 //
 //   [0] id 0  instance JSON (APF requires the instance slot to come first)
 //   [1] id 1  <set>.rom at 0x00000000
+//   [2] id 10 analogizer.bin at 0xF7000000 (optional; the settings of the
+//             Analogizer adapter, made with Analogizer Toolbox)
+//
+// ANALOGIZER (branch `analogizer`, see Analogizer.md): the cartridge port is
+// driven by analogizer_layer (analog video and SNAC controllers) and the
+// game's controls are the Pocket's with the SNAC pads mixed in. Nothing of
+// the board changes. The link port stays unused.
 //
 // No save slot: the board has no EEPROM, the game never writes the DS5002FP's
 // battery-backed SRAM (the ROM image's ds5002 slot, refilled at every load),
@@ -273,21 +281,10 @@ assign port_ir_rx_disable = 1;
 // bridge endianness
 assign bridge_endian_little = 0;
 
-// cart is unused, so set all level translators accordingly
-// directions are 0:IN, 1:OUT
-assign cart_tran_bank3 = 8'hzz;
-assign cart_tran_bank3_dir = 1'b0;
-assign cart_tran_bank2 = 8'hzz;
-assign cart_tran_bank2_dir = 1'b0;
-assign cart_tran_bank1 = 8'hzz;
-assign cart_tran_bank1_dir = 1'b0;
-assign cart_tran_bank0 = 4'hf;
-assign cart_tran_bank0_dir = 1'b1;
-assign cart_tran_pin30 = 1'b0;      // reset or cs2, we let the hw control it by itself
-assign cart_tran_pin30_dir = 1'bz;
-assign cart_pin30_pwroff_reset = 1'b0;  // hardware can control this
-assign cart_tran_pin31 = 1'bz;      // input
-assign cart_tran_pin31_dir = 1'b0;  // input
+// The cartridge port (cart_tran_*, cart_pin30_pwroff_reset) is driven by the
+// Analogizer layer (u_analogizer, ANALOGIZER below), as the adapter needs it,
+// whether or not analogizer.bin is present (without it: RGBS and no SNAC pad).
+// Remove any game cartridge from the Pocket with this build.
 
 // link port is unused, set to input only to be safe
 // each bit may be bidirectional in some applications
@@ -452,7 +449,14 @@ always @(posedge clk_74a) begin
     end
 end
 
+// The Analogizer settings (0xF7......, analogizer.bin) are read back from the
+// layer; its window is decoded there (ana_bridge_hit).
+wire        ana_bridge_hit;
+wire [31:0] ana_bridge_rd_data;
+
 always @(posedge clk_74a) begin
+    if (ana_bridge_hit) bridge_rd_data <= ana_bridge_rd_data;
+    else
     casez (bridge_addr)
     32'hF0000000: bridge_rd_data <= {28'd0, game_74};
     32'hF1000000: bridge_rd_data <= opt_74;
@@ -652,9 +656,18 @@ wire board_rst = rst_por | ~reset_n_48 | host_rst;
 //   Player 1's gear is MAME's: a toggle (PORT_TOGGLE), low gear at power-on,
 //   each press of B shifting to the other. Player 2's is a plain button, as
 //   MAME has it.
+//
+//   ANALOGIZER: the pad words are the Pocket's with the SNAC pads mixed in
+//   (analogizer_layer, clk_74a): the SNAC pad assigned to a player replaces
+//   that player's Pocket pad. The mix puts a SNAC pad's stick on the D-pad
+//   bits (this board has no analog steering, so stick_analog is 0), which is
+//   how a PSX analog pad or an N64 pad steers. Underscan above keeps reading
+//   the Pocket's own word: it is how the Dock is told from the handheld.
+wire [31:0] cont1_key_mix, cont2_key_mix;
+wire [31:0] cont1_joy_mix, cont2_joy_mix;
 wire [15:0] k1, k2;
-synch_3 #(.WIDTH(16)) s_k1 (.i(cont1_key[15:0]), .o(k1), .clk(clk_core), .rise(), .fall());
-synch_3 #(.WIDTH(16)) s_k2 (.i(cont2_key[15:0]), .o(k2), .clk(clk_core), .rise(), .fall());
+synch_3 #(.WIDTH(16)) s_k1 (.i(cont1_key_mix[15:0]), .o(k1), .clk(clk_core), .rise(), .fall());
+synch_3 #(.WIDTH(16)) s_k2 (.i(cont2_key_mix[15:0]), .o(k2), .clk(clk_core), .rise(), .fall());
 
 wire inmenu_48;
 synch_3 s_inmenu48 (.i(osnotify_inmenu), .o(inmenu_48), .clk(clk_core), .rise(), .fall());
@@ -1079,6 +1092,8 @@ assign {mr, mg, mb} = inmenu_48 ? 24'd0 : {dr, dg, db};
 assign video_rgb_clock    = clk_vid;
 assign video_rgb_clock_90 = clk_vid90;
 
+wire ana_pocket_blank;                      // clk_core, quasi-static (Analogizer)
+
 pocket_video u_video (
     .clk       (clk_core),
     .ce_pix    (ce_pix),
@@ -1089,6 +1104,7 @@ pocket_video u_video (
     .r         (mr),
     .g         (mg),
     .b         (mb),
+    .blank     (ana_pocket_blank),
     .underscan (underscan),
     .ruler     (diag_opt),
     .clk_vid   (clk_vid),
@@ -1132,6 +1148,81 @@ sound_i2s #(
     .audio_mclk(audio_mclk),
     .audio_lrck(audio_lrck),
     .audio_dac (audio_dac)
+);
+
+// ============================================================== ANALOGIZER
+//
+// The Analogizer adapter in the cartridge port: analog video (RGBS, RGsB,
+// YPbPr, Y/C and a 31 kHz scandoubler) and SNAC controllers (DB15, NES, SNES,
+// PC Engine, PlayStation, N64), set from analogizer.bin (data slot 10 at
+// 0xF7000000, made with Analogizer Toolbox). See Analogizer.md.
+//
+// VIDEO. The layer takes the board's own raster, in the clk_core domain with
+// the board's ce_pix: 368 x 232 visible in 513 x 260, a pixel every 6 clocks
+// of 48 MHz (8 MHz), so 15.594 kHz and 59.98 Hz. The picture is what the
+// Pocket gets before the menu blacks it out (the overlay and the colour bars
+// of an unloaded core included): with the menu open the game is paused and
+// the analog output holds the last frame. One register stage keeps the
+// overlay's logic off the layer's input paths; the enable, the syncs, the
+// blanks and the colour are delayed together, as the layer wants them.
+reg        ana_ce = 1'b0, ana_hs = 1'b0, ana_vs = 1'b0, ana_hb = 1'b1, ana_vb = 1'b1;
+reg [23:0] ana_rgb = 24'd0;
+always @(posedge clk_core) begin
+    ana_ce <= ce_pix;
+    if (ce_pix) begin
+        ana_rgb <= {dr, dg, db};
+        ana_hs  <= hs;
+        ana_vs  <= vs;
+        ana_hb  <= hblank;
+        ana_vb  <= vblank_b;
+    end
+end
+
+// CONTROLS. SNAC sticks steer through the D-pad bits (the board reads no
+// analog axis), so stick_analog is 0. Two players, so no N64 pad 3 or 4
+// (they would need a third and fourth player), and no light gun: the gun
+// inputs are tied off and the link port stays unused.
+analogizer_layer #(
+    .MASTER_CLK_FREQ  ( 48_000_000 ),                 // clk_core
+    .LINE_LENGTH      ( 368 ),                        // visible dots per line
+    .NTSC_PHASE_INC   ( 40'd81994830196 ),            // 3.579545 MHz * 2^40 / 48 MHz
+    .PAL_PHASE_INC    ( 40'd101558653516 ),           // 4.433619 MHz * 2^40 / 48 MHz
+    .COLORBURST_RANGE ( {7'd40, 10'd200, 10'd240} ),  // 0.83 us after hsync; 3.3 us NTSC, 4.2 us PAL
+    .CONFIG_SLOT_ID   ( 16'd10 ),
+    .CONFIG_ADDR      ( 8'hF7 ),
+    .N64_PADS         ( 2 )
+) u_analogizer (
+    .clk_74a ( clk_74a ), .reset_n ( reset_n ), .pll_locked ( pll_core_locked ),
+    .bridge_endian_little ( bridge_endian_little ), .bridge_addr ( bridge_addr ),
+    .bridge_rd ( bridge_rd ), .bridge_wr ( bridge_wr ), .bridge_wr_data ( bridge_wr_data ),
+    .bridge_rd_hit ( ana_bridge_hit ), .bridge_rd_data ( ana_bridge_rd_data ),
+    // core_bridge_cmd answers every data slot request itself: the router is not used
+    .slot_req ( 1'b0 ), .slot_id ( 16'd0 ), .core_slot_req (), .core_slot_ack ( 1'b1 ), .core_slot_ok ( 1'b1 ),
+    .slot_ack (), .slot_ok (),
+
+    .cont1_key_in ( cont1_key ), .cont2_key_in ( cont2_key ),
+    .cont1_key_out ( cont1_key_mix ), .cont2_key_out ( cont2_key_mix ),
+    .cont1_joy_in ( cont1_joy ), .cont2_joy_in ( cont2_joy ),
+    .cont1_joy_out ( cont1_joy_mix ), .cont2_joy_out ( cont2_joy_mix ),
+    .stick_analog ( 1'b0 ), .snac_p3_key (), .snac_p4_key (),
+
+    .clk_vid ( clk_core ), .ce_pix ( ana_ce ),
+    .r ( ana_rgb[23:16] ), .g ( ana_rgb[15:8] ), .b ( ana_rgb[7:0] ),
+    .hs ( ana_hs ), .vs ( ana_vs ), .hblank ( ana_hb ), .vblank ( ana_vb ),
+    .pocket_blank_screen ( ana_pocket_blank ),
+
+    .gun_game ( 1'b0 ), .gun_cal_btn ( 1'b0 ), .gun_adj_btn ( 5'd0 ),
+    .gun_active (), .gun_aim_x (), .gun_aim_y (), .gun_fire (), .gun_bomb (), .gun_coin (),
+    .gun_two (), .gun_aim2_x (), .gun_aim2_y (), .gun_fire2 (), .gun_bomb2 (),
+    .gun_sync_low (),
+
+    .cart_tran_bank2 ( cart_tran_bank2 ), .cart_tran_bank2_dir ( cart_tran_bank2_dir ),
+    .cart_tran_bank3 ( cart_tran_bank3 ), .cart_tran_bank3_dir ( cart_tran_bank3_dir ),
+    .cart_tran_bank1 ( cart_tran_bank1 ), .cart_tran_bank1_dir ( cart_tran_bank1_dir ),
+    .cart_tran_bank0 ( cart_tran_bank0 ), .cart_tran_bank0_dir ( cart_tran_bank0_dir ),
+    .cart_tran_pin30 ( cart_tran_pin30 ), .cart_tran_pin30_dir ( cart_tran_pin30_dir ),
+    .cart_pin30_pwroff_reset ( cart_pin30_pwroff_reset ),
+    .cart_tran_pin31 ( cart_tran_pin31 ), .cart_tran_pin31_dir ( cart_tran_pin31_dir )
 );
 
 endmodule

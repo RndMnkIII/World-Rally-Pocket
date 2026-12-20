@@ -61,6 +61,8 @@ or you can use a tool like Pocket Updater.
 
 A second controller can be used for two players with the Pocket docked.
 
+An **Analogizer** build (analog video and SNAC pads, including PlayStation and N64) is on the `analogizer` branch; see [`Analogizer.md`](Analogizer.md).
+
 The Pocket's own menu has the usual **Display Mode** and **Controls** entries,
 and opening it pauses the game. Under **Core Settings** there are four
 options:
@@ -84,6 +86,7 @@ options:
 - **alphanu1** – the SDRAM controller, from the Kaneko16 MiSTer core.
 - **agg23** – the Pocket utilities used for loading and audio.
 - **Analogue** – the openFPGA core framework.
+- **RndMnkIII** – the Analogizer layer and the `analogizer` branch (analog video, SNAC controllers).
 - **The MAME team** – whose work on World Rally was referenced.
 - **Gaelco** – for giving MAME the DS5002FP's code and the facts about the encryption.
 - Pocket port by **Frazilpop**.
