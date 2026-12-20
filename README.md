@@ -1,6 +1,6 @@
 ![World Rally banner](pocket/art/wrally-banner.png)
 
-# World Rally for the Analogue Pocket with Analogizer Support
+# World Rally for the Analogue Pocket
 
 One of the great arcade racers of the 90s – World Rally is a top-down racing game with rally stages across Sanremo, Monte Carlo, the Acropolis and the 1000 Lakes. Developed by Zigurat and produced by Gaelco, the game was originally released in 1993.
 
