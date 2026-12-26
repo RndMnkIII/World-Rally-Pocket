@@ -10,7 +10,7 @@ The release is a separate core that installs next to the original one:
     Cores/<AUTHOR>.<shortname><SUFFIX>/       (default: RndMnkIII.World Rally_Analogizer)
     Assets/<platform>/<AUTHOR>.<shortname><SUFFIX>/
 
-core.json gets the new author, shortname and url; the version stays the original core's and
+core.json gets the new author, shortname and url; the version is the one in pocket/dist and
 date_release is the day the build is made. icon.bin is replaced by the RndMnkIII icon. The identity
 is set only here (CLI options / the constants below), so the branch keeps the upstream metadata and
 merges from upstream stay clean.
@@ -166,7 +166,7 @@ def main():
         "Community build with Analogizer support: analog video (RGBS, RGsB, YPbPr, Y/C and",
         "scandoubler) and SNAC controllers (DB15, NES, SNES, PC Engine, PlayStation and N64),",
         "by RndMnkIII. Not made, tested or supported by the original author.",
-        "Version %s is the original core's version; release date %s is the day this build was made."
+        "Version %s of the Analogizer build (based on the original core's 1.0.1); release date %s."
         % (version, a.release_date),
         "",
         "Remove any game cartridge from the Pocket before using this core: the Analogizer",

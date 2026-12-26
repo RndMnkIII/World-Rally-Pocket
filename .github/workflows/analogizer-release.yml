@@ -1,4 +1,4 @@
-# Publishes a pre-release for a tag like v1.0.1-analogizer.1: the package made by
+# Publishes a release for a tag like v1.0.2 (a pre-release unless the release was made on the web): the package made by
 # tools/analogizer_ci/package_core.py from the tagged tree and the bitstream of the last
 # successful "Analogizer build". It stops if the FPGA sources of the tag differ from the ones that
 # bitstream was compiled from.
@@ -6,7 +6,7 @@ name: Analogizer release
 
 on:
   push:
-    tags: ['v*-analogizer.*']
+    tags: ['v[0-9]*']
 
 permissions:
   contents: write
@@ -51,7 +51,8 @@ jobs:
           # a release made on the web creates the tag that starts this job: fill that one in
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "$title" --notes-file "$notes"
+            # pre-release or not is what was ticked on the web
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file "$notes"
           else
             gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "$title" --notes-file "$notes"
           fi
