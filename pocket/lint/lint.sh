@@ -1,6 +1,10 @@
 #!/bin/sh
 # Verilator lint of the Pocket shell around the real board, controller and
 # agg23 IP, with Intel primitives stubbed (altera_stubs.v). Run from anywhere.
+# The Analogizer layer is linted with a stand-in for openFPGA_Pocket_Analogizer
+# (analogizer/sim/layer/analogizer_stub.sv, same ports): that module and the
+# files under it mix VHDL in, which Verilator cannot take. Its own benches are
+# in analogizer/sim/.
 # The board's own files are linted for errors only (lint.vlt); its behaviour
 # is checked by its harness, sim/wrally. fx68k is its hdl/verilator/
 # variant, as the harness has it (Verilator cannot take the synthesis one).
@@ -41,4 +45,6 @@ verilator --lint-only -Wall --top-module core_top \
   "$fpga/core/pocket_sync.sv" "$fpga/core/pocket_rom_loader.sv" \
   "$fpga/core/pocket_video.sv" "$fpga/core/pocket_diag.sv" \
   "$fpga/core/pocket_audio.sv" \
+  "$fpga/analogizer/analogizer_layer.sv" "$fpga/analogizer/analogizer_guncon.sv" \
+  "$fpga/analogizer/sim/layer/analogizer_stub.sv" \
   "$fpga/core/core_top.v" "$@"

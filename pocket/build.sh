@@ -11,6 +11,10 @@
 # ../../../build/gen. Colima shares $HOME only — a checkout under /tmp would
 # mount as empty.
 #
+# In CI (GitHub Actions sets CI=true; the analogizer branch's workflow,
+# .github/workflows/analogizer-build.yml) Docker is the runner's own: no Colima
+# and no $HOME rule. QUARTUS_IMAGE replaces the image.
+#
 # Before Quartus, on the Mac: jt8051's microcode (tools/gen_jt8051.sh, which
 # needs Go, not in the Docker image) is made into build/gen, and the files the
 # RTL reads with $readmem relative to the project directory -- jt8051.uc and
@@ -39,22 +43,26 @@ repo=$(cd "$here/.." && pwd)
 fpga=$repo/pocket/src/fpga
 qb=$repo/build/pocket/quartus
 dist="$repo/pocket/dist/Cores/frazilpop.World Rally"
-image=raetro/quartus:21.1
+image=${QUARTUS_IMAGE:-raetro/quartus:21.1}
+ci=0
+[ "${CI:-}" = true ] && ci=1
 
 clean=0
 for arg in "$@"; do
     case "$arg" in
         --clean) clean=1 ;;
-        -h|--help) sed -n '2,33p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
         *) echo "build.sh: unknown argument '$arg'" >&2; exit 2 ;;
     esac
 done
 
-case "$repo" in
-    "$HOME"/*) ;;
-    *) echo "build.sh: the repository must be under \$HOME ($HOME); Colima shares nothing else." >&2
-       exit 1 ;;
-esac
+if [ "$ci" = 0 ]; then
+    case "$repo" in
+        "$HOME"/*) ;;
+        *) echo "build.sh: the repository must be under \$HOME ($HOME); Colima shares nothing else." >&2
+           exit 1 ;;
+    esac
+fi
 
 for f in "$repo/third_party/pocket-utils/ip/data_loader.sv" "$repo/third_party/jtcores/modules/jt8051/hdl/jt8051.v" \
          "$repo/third_party/fx68k/hdl/fx68k.sv"; do
@@ -126,7 +134,7 @@ fi
 # and leaves a note that it did, so a Colima with that note can be stopped a
 # quarter of an hour after its last build. One started by hand has no note
 # and is left alone.
-if ! colima status >/dev/null 2>&1; then
+if [ "$ci" = 0 ] && ! colima status >/dev/null 2>&1; then
     echo "== starting Colima"
     colima start
     touch "$HOME/.colima/started-for-build"

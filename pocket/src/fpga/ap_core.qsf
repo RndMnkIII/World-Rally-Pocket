@@ -776,6 +776,12 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../third_party/pocket-utils
 # ---- the board: platform-neutral, its own file list (board.qip)
 set_global_assignment -name QIP_FILE board.qip
 
+# ---- Analogizer (analogizer branch): cartridge-port video DAC + SNAC controllers.
+# The layer and the openFPGA_Pocket_Analogizer RTL by RndMnkIII, with the
+# third-party video and controller modules named in their headers; its own
+# list and its clock-domain-crossing constraints are in analogizer/analogizer.qip.
+set_global_assignment -name QIP_FILE analogizer/analogizer.qip
+
 # ---- memory pins: registers in the I/O cells, so pin timing is short and fixed
 #
 # SDRAM only. It is timed against its forwarded clock in core_constraints.sdc,

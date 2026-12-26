@@ -59,7 +59,7 @@ module tb_video;
     wire v_de, v_hs, v_vs, v_skip;
 
     pocket_video dut (.clk(clk), .ce_pix(ce_pix), .hs(hs), .vs(vs), .hblank(hblank),
-        .vblank(vblank), .r(pr), .g(pg), .b(pb), .underscan(underscan), .ruler(ruler), .clk_vid(clk_vid),
+        .vblank(vblank), .r(pr), .g(pg), .b(pb), .blank(1'b0), .underscan(underscan), .ruler(ruler), .clk_vid(clk_vid),
         .video_rgb(v_rgb), .video_de(v_de), .video_hs(v_hs), .video_vs(v_vs), .video_skip(v_skip));
 
     wire [23:0] o_rgb;

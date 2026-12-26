@@ -87,6 +87,10 @@
 //    colour – red, green, blue, white, yellow – in stripes of two, coloured
 //    then black. Whatever a photo of the tube shows of it says how many
 //    dots and lines the set hides at that edge, to two.
+//
+// 5. Blank (Analogizer builds): the picture goes black, DE and the syncs
+//    unchanged, so the Pocket's own screen can be switched off while the
+//    analog output is in use. The ruler is not blanked.
 
 `default_nettype none
 
@@ -95,6 +99,7 @@ module pocket_video (
     input  wire        ce_pix,
     input  wire        hs, vs, hblank, vblank,
     input  wire [7:0]  r, g, b,
+    input  wire        blank,          // black picture (clk): Analogizer's "blank Pocket screen"
     input  wire        underscan,      // a black frame round the picture (clk)
     input  wire        ruler,          // edge stripes for measuring overscan (clk)
 
@@ -176,7 +181,7 @@ module pocket_video (
         vy   <= vy_n;
         on   <= on_n;
 
-        hold_rgb  <= r_on ? r_rgb : pic ? {r, g, b} : 24'h000000;
+        hold_rgb  <= r_on ? r_rgb : (pic & ~blank) ? {r, g, b} : 24'h000000;
         hold_de   <= de_n;
         hold_hs   <= hs;
         hold_vs   <= vs;
