@@ -152,3 +152,10 @@ if {[get_collection_size [get_keepers -nowarn $rp_addr]] == 0 || [get_collection
     post_message -type error "core_constraints.sdc: no keepers match '$rp_addr' or '$sd_addr'; the SDRAM ports' hold multicycle would be a no-op. Fix the instance names."
 }
 set_multicycle_path -from [get_keepers $rp_addr] -to [get_keepers $sd_addr] -hold -end 1
+
+# ------------------------------------------------------- 48 -> 8 MHz hold
+#
+# With the fractional, reconfigurable PLL this crossing (pocket_video) missed
+# hold by 61 ps. The extra hold uncertainty makes the fitter route those paths
+# longer, which leaves them with real margin.
+set_clock_uncertainty -hold -add -from $clk_core -to $clk_vid 0.10
