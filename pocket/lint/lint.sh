@@ -45,7 +45,7 @@ verilator --lint-only -Wall --top-module core_top \
   "$fpga/core/pocket_sync.sv" "$fpga/core/pocket_rom_loader.sv" \
   "$fpga/core/pocket_video.sv" "$fpga/core/pocket_diag.sv" \
   "$fpga/core/pocket_audio.sv" \
-  "$fpga/core/pll_retune.sv" \
+  \
   "$fpga/analogizer/analogizer_480.sv" "$fpga/analogizer/rtl/analogizer_timing.sv" \
   "$fpga/analogizer/analogizer_layer.sv" "$fpga/analogizer/analogizer_guncon.sv" \
   "$fpga/analogizer/sim/layer/analogizer_stub.sv" \

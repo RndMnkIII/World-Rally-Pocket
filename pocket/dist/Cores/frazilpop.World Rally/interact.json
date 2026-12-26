@@ -41,19 +41,6 @@
                 ]
             },
             {
-                "name": "YPbPr 480 rate",
-                "id": 24,
-                "type": "list",
-                "enabled": true,
-                "persist": true,
-                "address": "0xF1000020",
-                "defaultval": "0x0",
-                "options": [
-                    { "value": "0x0", "name": "Native" },
-                    { "value": "0x1", "name": "NTSC 59.94" }
-                ]
-            },
-            {
                 "name": "Reset Game",
                 "id": 12,
                 "type": "action",

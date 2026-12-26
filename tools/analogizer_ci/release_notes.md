@@ -1,21 +1,17 @@
 Unofficial **Analogizer** build of Frazilpop's World Rally core for Analogue Pocket (core version 1.0.1).
 
-## New in v1.0.1-analogizer.3
+## New in v1.0.1-analogizer.4
 
-- The ZIP now creates the two folders you have to fill: `Assets/wrally/common/` (ROMs) and `Assets/analogizer/common/` (`analogizer.bin`).
-
-## Since v1.0.1-analogizer.1
-
-- **YPbPr 480i and 480p** (NTSC scan), in the core menu: *Analog YPbPr* (240p, 480i, 480p). Needs `analogizer.bin` set to YPbPr.
-- *YPbPr 480 rate*: **Native** keeps the game at 59.98 Hz, practically NTSC already. **NTSC 59.94** slows the whole core by 0.07 %.
-- The core PLL is now fractional and reconfigurable, **also in the default 240p mode**: please report any instability.
+- Fixes analogizer.2 and .3, which did not start ("Core not ready to run"): the original core PLL is back.
+- **YPbPr 480i and 480p**, in the core menu: *Analog YPbPr* (240p, 480i, 480p), at the game's own refresh rate. Needs `analogizer.bin` set to YPbPr.
+- The ZIP creates the folders `Assets/wrally/common/` and `Assets/analogizer/common/`.
 
 ## What it adds
 
 - Analog video on the Analogizer adapter at the game's native 15.6 kHz: RGBS, RGsB, YPbPr, Y/C and scandoubler; YPbPr also in 480i/480p.
 - SNAC controllers: DB15, NES, SNES, PC Engine, PlayStation (digital and analog) and N64, for the board's two players.
 
-Full guide: [Analogizer.md](https://github.com/RndMnkIII/World-Rally-Pocket/blob/v1.0.1-analogizer.3/Analogizer.md)
+Full guide: [Analogizer.md](https://github.com/RndMnkIII/World-Rally-Pocket/blob/v1.0.1-analogizer.4/Analogizer.md)
 
 ## Install
 

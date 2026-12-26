@@ -109,8 +109,6 @@ module analogizer_layer #(
 
     // ------------------------------------- YPbPr 480i / 480p (NTSC scan)
     input  wire [1:0]  ypbpr_480,             // clk_74a, quasi-static: 0 240p, 1 480i, 2 480p
-    input  wire        ntsc_rate,             // clk_74a, quasi-static: 59.94 Hz asked for
-    output reg         want_ntsc = 1'b0,      // clk_vid: retune the PLL (YPbPr 480 in use)
 
     // ---------------------------------------------------- GunCon (clk_vid)
     input  wire        gun_game,              // the loaded game uses guns (quasi-static)
@@ -204,14 +202,11 @@ assign pocket_blank_screen = pocket_blank_screen_vid & analogizer_ena;
 // video type, and the Pocket's own screen, are not affected.
 // ---------------------------------------------------------------------------
 wire [1:0] y480_vid;
-wire       ntsc_vid;
-analogizer_synch #(.WIDTH(3)) y480_s (.i({ntsc_rate, ypbpr_480}), .o({ntsc_vid, y480_vid}), .clk(clk_vid), .rise(), .fall());
+analogizer_synch #(.WIDTH(2)) y480_s (.i(ypbpr_480), .o(y480_vid), .clk(clk_vid), .rise(), .fall());
 
 wire        y480_sel = analogizer_ena && (analogizer_video_type == 4'h2) && (y480_vid == 2'd1 || y480_vid == 2'd2);
 wire [23:0] y480_rgb;
 wire        y480_csync, y480_de, y480_valid;
-
-always @(posedge clk_vid) want_ntsc <= y480_sel & ntsc_vid;
 
 analogizer_480 #(.SRC_W(LINE_LENGTH), .SRC_H(SRC_H), .V_FIRST(V480_FIRST), .SYNC_DELAY(V480_DELAY)) scan480 (
     .clk(clk_vid), .ce_pix(ce_pix), .rgb({r, g, b}), .hblank(hblank), .vblank(vblank),

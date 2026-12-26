@@ -1,4 +1,0 @@
-set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) "pll_cfg/pll_cfg.v"]
-set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) "pll_cfg/altera_pll_reconfig_top.v"]
-set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) "pll_cfg/altera_pll_reconfig_core.v"]
-set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) "pll_cfg/altera_std_synchronizer.v"]

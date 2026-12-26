@@ -20,8 +20,8 @@
 //    ns, so every pixel is sampled once — never dropped, never doubled —
 //    whatever the phase. The phase only moves the latency, by up to one pixel.
 //    The one alignment that needs thought, an 8 MHz edge on the same edge that
-//    reloads `hold`, sees the OLD pixel, deterministically, because through the
-//    falling-edge stage below. core_constraints.sdc says
+//    reloads `hold`, sees the OLD pixel, deterministically, because that is
+//    an ordinary hold-time check the fitter closes. core_constraints.sdc says
 //    why the path is timed rather than cut.
 //
 // 2. Meeting the APF's rules for the bus (Analogue: Bus Communication, VIDEO).
@@ -188,23 +188,6 @@ module pocket_video (
         hold_slot <= on_n;
     end
 
-    // ------------------------------------------------- half a clk later
-    // `hold_*` again, on the falling edge of clk. An 8 MHz edge on the reload
-    // edge still sees the old pixel, now with half a 48 MHz period (10.4 ns)
-    // of hold margin instead of relying on the fitter to balance the two
-    // global clocks (it missed by some tens of ps with the fractional PLL).
-    // Every other 8 MHz edge sees what it saw before.
-    reg [23:0] mid_rgb;
-    reg        mid_slot, mid_de, mid_hs, mid_vs;
-
-    always @(negedge clk) begin
-        mid_rgb  <= hold_rgb;
-        mid_slot <= hold_slot;
-        mid_de   <= hold_de;
-        mid_hs   <= hold_hs;
-        mid_vs   <= hold_vs;
-    end
-
     // ------------------------------------------------------------- 8 MHz
     reg [23:0] s_rgb;
     reg        s_slot;
@@ -214,11 +197,11 @@ module pocket_video (
     reg        hs_pend;
 
     always @(posedge clk_vid) begin
-        s_rgb  <= mid_rgb;
-        s_slot <= mid_slot;
-        s_de   <= mid_de;
-        s_hs   <= mid_hs;
-        s_vs   <= mid_vs;
+        s_rgb  <= hold_rgb;
+        s_slot <= hold_slot;
+        s_de   <= hold_de;
+        s_hs   <= hold_hs;
+        s_vs   <= hold_vs;
         s_hs_d <= s_hs;
         s_vs_d <= s_vs;
 
