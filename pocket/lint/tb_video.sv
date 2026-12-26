@@ -32,8 +32,8 @@ module tb_video;
     integer div = 0;
     always @(posedge clk) begin
         div <= (div + 1) % 6;
-        if (div == phase)           clk_vid <= 1;
-        if (div == (phase + 3) % 6) clk_vid <= 0;
+        if (div == phase)           clk_vid = 1;
+        if (div == (phase + 3) % 6) clk_vid = 0;
     end
 
     reg  [2:0] ce_div = 0;
