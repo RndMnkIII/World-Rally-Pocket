@@ -34,7 +34,7 @@ The board's native raster is 368 × 232 visible inside 513 × 260 total, at an 8
 - The Core Settings **Underscan** and the Pocket's display options act on the Pocket/Dock image only.
 - The Pocket screen can be blanked from the Analogizer configuration.
 
-## YPbPr 480i / 480p (NTSC scan) - branch `ypbpr-480`, not tested on hardware
+## YPbPr 480i / 480p (NTSC scan) - not tested on hardware
 
 With `analogizer.bin` set to **YPbPr**, the core menu has two more settings:
 

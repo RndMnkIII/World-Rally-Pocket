@@ -24,7 +24,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          read -r id sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/analogizer-build.yml/runs?branch=analogizer&status=success&per_page=1" -q '.workflow_runs[0] | "\(.id) \(.head_sha)"')
+          read -r id sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/analogizer-build.yml/runs?status=success&per_page=1" -q '.workflow_runs[0] | "\(.id) \(.head_sha)"')
           [ -n "${id:-}" ] && [ "$id" != null ] || { echo "::error::no successful Analogizer build found"; exit 1; }
           git diff --quiet "$sha" HEAD -- rtl pocket/src pocket/build.sh deps.lock tools/bootstrap.sh tools/gen_jt8051.sh tools/patches ':!pocket/src/fpga/analogizer/sim' \
             || { echo "::error::The FPGA sources changed since build $id ($sha)"; exit 1; }
