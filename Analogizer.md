@@ -34,6 +34,26 @@ The board's native raster is 368 × 232 visible inside 513 × 260 total, at an 8
 - The Core Settings **Underscan** and the Pocket's display options act on the Pocket/Dock image only.
 - The Pocket screen can be blanked from the Analogizer configuration.
 
+## YPbPr 480i / 480p (NTSC scan) - branch `ypbpr-480`, not tested on hardware
+
+With `analogizer.bin` set to **YPbPr**, the core menu has two more settings:
+
+| Setting | Values |
+|---|---|
+| Analog YPbPr | 240p (default), 480i, 480p |
+| YPbPr 480 rate | Native (default), NTSC 59.94 |
+
+* **480i / 480p** are built from the game's own raster with a ring of 8 lines (no frame buffer,
+  under 8 lines of delay). The output is locked to the game's frame: 525 lines per game frame
+  (480p) or 525 half lines (480i), with SOG composite sync on Y. In 480i both fields carry the same
+  picture; in 480p every line is shown twice. The picture is as wide as the 240p one.
+* **Native** rate leaves the game untouched: 59.98 Hz, line rate 15.74 kHz in 480i. Practically NTSC already.
+* **NTSC 59.94** retunes the PLL (only its fractional part), so everything moves together by
+  **-0.07 %**: not noticeable; 48 MHz becomes 47.97 MHz. It applies only while YPbPr 480i/480p is selected.
+
+The Pocket screen and every other analog video type are unaffected. To support the retune the core
+PLL is now fractional and reconfigurable (integer before), at either rate.
+
 ## SNAC controllers
 
 DB15, NES, SNES, PC Engine (2 and 6 button, multitap), PlayStation (digital and analog) and N64 (type `0x15`, on the

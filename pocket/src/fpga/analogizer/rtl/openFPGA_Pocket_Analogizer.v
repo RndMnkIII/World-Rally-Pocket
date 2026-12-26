@@ -89,6 +89,12 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
 	input  wire Vblank,
 	input  wire Hsync,
 	input  wire Vsync,
+	// NTSC 480i/480p picture built outside (analogizer_480.sv), in video_clk;
+	// it replaces the native one on the YPbPr encoder while i_480_ena is high
+	input  wire i_480_ena,
+	input  wire [23:0] i_480_rgb,
+	input  wire i_480_csync,   // low = sync
+	input  wire i_480_de,
 
 	//openFPGA Bridge interface
 	input wire bridge_endian_little,
@@ -424,9 +430,9 @@ end
 	(
 		.clk(video_clk),
 		.ypbpr_en(1'b1),
-		.csync(ANALOGIZER_CSYNC),
-		.de(ANALOGIZER_DE),
-		.din({R_fix[7:0],G_fix[7:0],B_fix[7:0]}), //24 bits input
+		.csync(i_480_ena ? i_480_csync : ANALOGIZER_CSYNC),
+		.de(i_480_ena ? i_480_de : ANALOGIZER_DE),
+		.din(i_480_ena ? i_480_rgb : {R_fix[7:0],G_fix[7:0],B_fix[7:0]}), //24 bits input
 		.dout({PrOut,Yout,PbOut}), //24 bits output
 		.csync_o(YPbPr_sync),
 		.de_o(YPbPr_blank)

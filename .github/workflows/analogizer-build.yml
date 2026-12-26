@@ -5,7 +5,7 @@ name: Analogizer build
 
 on:
   push:
-    branches: [analogizer]
+    branches: [analogizer, ypbpr-480]
     paths-ignore: ['**.md']
   workflow_dispatch:
     inputs:
@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y verilator
       - run: sh pocket/src/fpga/analogizer/sim/layer/run.sh
+      - run: sh pocket/src/fpga/analogizer/sim/480/run.sh
       - run: sh pocket/src/fpga/analogizer/sim/n64/run.sh
       - run: sh pocket/src/fpga/analogizer/sim/n64/run_snac.sh
 

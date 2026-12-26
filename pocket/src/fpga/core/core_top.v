@@ -338,6 +338,7 @@ assign vpll_feed = 1'bZ;
 // ================================================================= clocks
 wire clk_core, clk_sdram, clk_sdram_ps, clk_vid, clk_vid90;
 wire pll_core_locked;
+wire [63:0] pll_to, pll_from;
 
 mf_pllbase mp1 (
     .refclk   ( clk_74a ),
@@ -347,7 +348,48 @@ mf_pllbase mp1 (
     .outclk_2 ( clk_sdram_ps ),
     .outclk_3 ( clk_vid ),
     .outclk_4 ( clk_vid90 ),
-    .locked   ( pll_core_locked )
+    .locked   ( pll_core_locked ),
+    .reconfig_to_pll   ( pll_to ),
+    .reconfig_from_pll ( pll_from )
+);
+
+// ---- PLL retune for the analog NTSC output
+//
+// Native: the game's own refresh. NTSC: the whole PLL is retuned so that one
+// game frame (513 x 260 dots) lasts 1001/60000 s, which changes the
+// speed of everything clocked from it: CPU, sound, video. Only when the menu
+// asks for it AND the analog output is YPbPr in 480i/480p (analogizer_layer).
+//
+// Resets and status use pll_locked_latched: the first lock. A retune must
+// never reset the board or restart the SDRAM, so a lock drop while the PLL
+// slews is ignored.
+wire        ana_want_ntsc;              // clk_core
+wire        pll_locked_latched;         // clk_74a
+wire        pll_cfg_wait, pll_cfg_write;
+wire [5:0]  pll_cfg_addr;
+wire [31:0] pll_cfg_data;
+
+pll_retune #(
+    .K_NATIVE ( 32'd2733161007 ),            // 864 MHz
+    .K_NTSC   ( 32'd2700707889 )             // 513*260*6*60000/1001*18
+) u_pll_retune (
+    .clk ( clk_74a ), .locked ( pll_core_locked ), .want_ntsc ( ana_want_ntsc ),
+    .locked_latched ( pll_locked_latched ),
+    .mgmt_waitrequest ( pll_cfg_wait ), .mgmt_write ( pll_cfg_write ),
+    .mgmt_address ( pll_cfg_addr ), .mgmt_writedata ( pll_cfg_data )
+);
+
+pll_cfg u_pll_cfg (
+    .mgmt_clk          ( clk_74a ),
+    .mgmt_reset        ( 1'b0 ),
+    .mgmt_waitrequest  ( pll_cfg_wait ),
+    .mgmt_read         ( 1'b0 ),
+    .mgmt_write        ( pll_cfg_write ),
+    .mgmt_readdata     (  ),
+    .mgmt_address      ( pll_cfg_addr ),
+    .mgmt_writedata    ( pll_cfg_data ),
+    .reconfig_to_pll   ( pll_to ),
+    .reconfig_from_pll ( pll_from )
 );
 
 // ================================================================= resets
@@ -365,14 +407,14 @@ mf_pllbase mp1 (
 //                 below).
 
 wire pll_core_locked_s;                     // clk_74a
-synch_3 s_lock74 (.i(pll_core_locked), .o(pll_core_locked_s), .clk(clk_74a), .rise(), .fall());
+synch_3 s_lock74 (.i(pll_locked_latched), .o(pll_core_locked_s), .clk(clk_74a), .rise(), .fall());
 
 wire locked_96;
-synch_3 s_lock96 (.i(pll_core_locked), .o(locked_96), .clk(clk_sdram), .rise(), .fall());
+synch_3 s_lock96 (.i(pll_locked_latched), .o(locked_96), .clk(clk_sdram), .rise(), .fall());
 wire sdram_rst_n = locked_96;
 
 wire locked_48;
-synch_3 s_lock48 (.i(pll_core_locked), .o(locked_48), .clk(clk_core), .rise(), .fall());
+synch_3 s_lock48 (.i(pll_locked_latched), .o(locked_48), .clk(clk_core), .rise(), .fall());
 reg [7:0] por_cnt = 8'd0;
 always @(posedge clk_core)
     if (!locked_48)            por_cnt <= 8'd0;
@@ -413,6 +455,8 @@ wire [31:0] cmd_bridge_rd_data;
 //                      menu closes.
 //   0xF100000C         write: reset the game (1 ms)
 //   0xF1000014 [0]     diagnostic overlay (pocket_diag), see DIAGNOSTICS
+//   0xF100001C [1:0]   analog YPbPr format: 0 240p, 1 480i, 2 480p
+//   0xF1000020 [0]     YPbPr 480 rate: 0 native, 1 NTSC 59.94 Hz (PLL retune)
 //   0xF1000018 [0]     Underscan (Docked): a black frame, one dot each side,
 //                      four lines at the top and five at the bottom, for CRTs
 //                      (pocket_video, which takes it at the next frame); no
@@ -427,6 +471,8 @@ localparam [31:0] OPT_MENU = 32'h0000_0001;
 reg  [3:0]  game_74  = 4'd0;
 reg  [31:0] opt_74   = 32'd0;
 reg         diag_74  = 1'b0;
+reg  [1:0]  y480_74  = 2'd0;               // 0xF100001C: 0 240p, 1 480i, 2 480p
+reg         ntsc_74  = 1'b0;               // 0xF1000020: retune to 59.94 Hz
 reg         usc_74   = 1'b0;
 reg  [16:0] hrst_cnt = 17'd0;               //   1 ms at 74.25 MHz = 74,250
 wire        hrst_74  = (hrst_cnt != 17'd0);
@@ -443,6 +489,8 @@ always @(posedge clk_74a) begin
         end
         32'hF100000C: hrst_cnt <= 17'd74250;
         32'hF1000014: diag_74  <= bridge_wr_data[0];
+        32'hF100001C: y480_74  <= bridge_wr_data[1:0];
+        32'hF1000020: ntsc_74  <= bridge_wr_data[0];
         32'hF1000018: usc_74   <= bridge_wr_data[0];
         default: ;
         endcase
@@ -461,6 +509,8 @@ always @(posedge clk_74a) begin
     32'hF0000000: bridge_rd_data <= {28'd0, game_74};
     32'hF1000000: bridge_rd_data <= opt_74;
     32'hF1000014: bridge_rd_data <= {31'd0, diag_74};
+    32'hF100001C: bridge_rd_data <= {30'd0, y480_74};
+    32'hF1000020: bridge_rd_data <= {31'd0, ntsc_74};
     32'hF1000018: bridge_rd_data <= {31'd0, usc_74};
     32'hF8??????: bridge_rd_data <= cmd_bridge_rd_data;
     default:      bridge_rd_data <= 32'd0;
@@ -1183,6 +1233,7 @@ end
 // (they would need a third and fourth player), and no light gun: the gun
 // inputs are tied off and the link port stays unused.
 analogizer_layer #(
+    .SRC_H(232), .V480_FIRST(24), .V480_DELAY(8),
     .MASTER_CLK_FREQ  ( 48_000_000 ),                 // clk_core
     .LINE_LENGTH      ( 368 ),                        // visible dots per line
     .NTSC_PHASE_INC   ( 40'd81994830196 ),            // 3.579545 MHz * 2^40 / 48 MHz
@@ -1192,7 +1243,7 @@ analogizer_layer #(
     .CONFIG_ADDR      ( 8'hF7 ),
     .N64_PADS         ( 2 )
 ) u_analogizer (
-    .clk_74a ( clk_74a ), .reset_n ( reset_n ), .pll_locked ( pll_core_locked ),
+    .clk_74a ( clk_74a ), .reset_n ( reset_n ), .pll_locked ( pll_locked_latched ),
     .bridge_endian_little ( bridge_endian_little ), .bridge_addr ( bridge_addr ),
     .bridge_rd ( bridge_rd ), .bridge_wr ( bridge_wr ), .bridge_wr_data ( bridge_wr_data ),
     .bridge_rd_hit ( ana_bridge_hit ), .bridge_rd_data ( ana_bridge_rd_data ),
@@ -1210,6 +1261,7 @@ analogizer_layer #(
     .r ( ana_rgb[23:16] ), .g ( ana_rgb[15:8] ), .b ( ana_rgb[7:0] ),
     .hs ( ana_hs ), .vs ( ana_vs ), .hblank ( ana_hb ), .vblank ( ana_vb ),
     .pocket_blank_screen ( ana_pocket_blank ),
+    .ypbpr_480 ( y480_74 ), .ntsc_rate ( ntsc_74 ), .want_ntsc ( ana_want_ntsc ),
 
     .gun_game ( 1'b0 ), .gun_cal_btn ( 1'b0 ), .gun_adj_btn ( 5'd0 ),
     .gun_active (), .gun_aim_x (), .gun_aim_y (), .gun_fire (), .gun_bomb (), .gun_coin (),

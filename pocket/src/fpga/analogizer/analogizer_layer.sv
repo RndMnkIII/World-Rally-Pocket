@@ -51,7 +51,10 @@ module analogizer_layer #(
     parameter [7:0]   CONFIG_ADDR      = 8'hF7,       // data.json address 0xF7000000
     parameter integer N64_PADS         = 2,           // N64 pads (SNAC type 0x15) the core polls: 1..4 (ports above it are left alone)
     parameter integer GUN_X_ORG        = 82,          // GunCon: 8 MHz periods from the hsync edge to pixel 0
-    parameter integer GUN_Y_ORG        = 21           // GunCon: lines from the vsync edge to line 0
+    parameter integer GUN_Y_ORG        = 21,          // GunCon: lines from the vsync edge to line 0
+    parameter integer SRC_H            = 232,         // visible lines (480i/480p)
+    parameter integer V480_FIRST       = 24,          // first active line of a 480i field
+    parameter integer V480_DELAY       = 8            // game lines from vblank to the output frame start
 )(
     // ---------------------------------------------------------------- APF host
     input  wire        clk_74a,
@@ -103,6 +106,11 @@ module analogizer_layer #(
     input  wire        vblank,                // active high
 
     output wire        pocket_blank_screen,   // clk_vid domain, quasi-static: blank the Pocket LCD
+
+    // ------------------------------------- YPbPr 480i / 480p (NTSC scan)
+    input  wire [1:0]  ypbpr_480,             // clk_74a, quasi-static: 0 240p, 1 480i, 2 480p
+    input  wire        ntsc_rate,             // clk_74a, quasi-static: 59.94 Hz asked for
+    output reg         want_ntsc = 1'b0,      // clk_vid: retune the PLL (YPbPr 480 in use)
 
     // ---------------------------------------------------- GunCon (clk_vid)
     input  wire        gun_game,              // the loaded game uses guns (quasi-static)
@@ -192,6 +200,26 @@ always @(posedge clk_vid) chroma_phase_inc <= pal_flag ? PAL_PHASE_INC : NTSC_PH
 assign pocket_blank_screen = pocket_blank_screen_vid & analogizer_ena;
 
 // ---------------------------------------------------------------------------
+// YPbPr 480i / 480p. Only with analogizer.bin set to YPbPr; every other
+// video type, and the Pocket's own screen, are not affected.
+// ---------------------------------------------------------------------------
+wire [1:0] y480_vid;
+wire       ntsc_vid;
+analogizer_synch #(.WIDTH(3)) y480_s (.i({ntsc_rate, ypbpr_480}), .o({ntsc_vid, y480_vid}), .clk(clk_vid), .rise(), .fall());
+
+wire        y480_sel = analogizer_ena && (analogizer_video_type == 4'h2) && (y480_vid == 2'd1 || y480_vid == 2'd2);
+wire [23:0] y480_rgb;
+wire        y480_csync, y480_de, y480_valid;
+
+always @(posedge clk_vid) want_ntsc <= y480_sel & ntsc_vid;
+
+analogizer_480 #(.SRC_W(LINE_LENGTH), .SRC_H(SRC_H), .V_FIRST(V480_FIRST), .SYNC_DELAY(V480_DELAY)) scan480 (
+    .clk(clk_vid), .ce_pix(ce_pix), .rgb({r, g, b}), .hblank(hblank), .vblank(vblank),
+    .progressive(y480_vid == 2'd2),
+    .out_rgb(y480_rgb), .out_csync(y480_csync), .out_de(y480_de), .out_valid(y480_valid)
+);
+
+// ---------------------------------------------------------------------------
 // Analogizer core
 // ---------------------------------------------------------------------------
 wire [15:0] p1_btn, p2_btn, p3_btn, p4_btn;
@@ -259,6 +287,11 @@ openFPGA_Pocket_Analogizer #(
     .CHROMA_ADD                ( 5'd0                  ),
     .CHROMA_MUL                ( 5'd0                  ),
     .PALFLAG                   ( pal_flag              ),
+    // 480i / 480p, YPbPr only
+    .i_480_ena                 ( y480_sel & y480_valid ),
+    .i_480_rgb                 ( y480_rgb              ),
+    .i_480_csync               ( y480_csync            ),
+    .i_480_de                  ( y480_de               ),
     // Scandoubler
     .ce_pix                    ( ce_pix                ),
     .scandoubler               ( 1'b1                  ),

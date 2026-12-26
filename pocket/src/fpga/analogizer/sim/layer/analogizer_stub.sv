@@ -14,6 +14,10 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
 	input  wire Vblank,
 	input  wire Hsync,
 	input  wire Vsync,
+    input wire i_480_ena,
+    input wire [23:0] i_480_rgb,
+    input wire i_480_csync,
+    input wire i_480_de,
 
 	//openFPGA Bridge interface
 	input wire bridge_endian_little,

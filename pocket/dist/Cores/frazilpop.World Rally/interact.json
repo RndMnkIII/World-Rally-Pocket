@@ -27,6 +27,33 @@
                 "mask": "0xFFFFFFFE"
             },
             {
+                "name": "Analog YPbPr",
+                "id": 23,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF100001C",
+                "defaultval": "0x0",
+                "options": [
+                    { "value": "0x0", "name": "240p" },
+                    { "value": "0x1", "name": "480i" },
+                    { "value": "0x2", "name": "480p" }
+                ]
+            },
+            {
+                "name": "YPbPr 480 rate",
+                "id": 24,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000020",
+                "defaultval": "0x0",
+                "options": [
+                    { "value": "0x0", "name": "Native" },
+                    { "value": "0x1", "name": "NTSC 59.94" }
+                ]
+            },
+            {
                 "name": "Reset Game",
                 "id": 12,
                 "type": "action",

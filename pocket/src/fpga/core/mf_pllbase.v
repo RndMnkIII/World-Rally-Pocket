@@ -13,7 +13,9 @@ module mf_pllbase (
 		output wire  outclk_2, // outclk2.clk
 		output wire  outclk_3, // outclk3.clk
 		output wire  outclk_4, // outclk4.clk
-		output wire  locked    //  locked.export
+		output wire  locked,   //  locked.export
+		input  wire [63:0] reconfig_to_pll,
+		output wire [63:0] reconfig_from_pll
 	);
 
 	mf_pllbase_0002 mf_pllbase_inst (
@@ -24,7 +26,9 @@ module mf_pllbase (
 		.outclk_2 (outclk_2), // outclk2.clk
 		.outclk_3 (outclk_3), // outclk3.clk
 		.outclk_4 (outclk_4), // outclk4.clk
-		.locked   (locked)    //  locked.export
+		.locked   (locked),   //  locked.export
+		.reconfig_to_pll   (reconfig_to_pll),
+		.reconfig_from_pll (reconfig_from_pll)
 	);
 
 endmodule
