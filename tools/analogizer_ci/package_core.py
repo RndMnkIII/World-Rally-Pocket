@@ -151,6 +151,13 @@ def main():
             "Analogizer build by RndMnkIII of Frazilpop's World Rally core.\n"
             "Not made, tested or supported by the original author.\n\n" + info).encode()
 
+    # A ZIP built from files has no empty folders: a short note makes the two
+    # folders the user has to fill appear on the SD card.
+    entries["Assets/wrally/common/PUT_WRALLY_ROMS_HERE.txt"] = (
+        "Copy your .rom files into this folder (see the README).\n").encode()
+    entries["Assets/analogizer/common/PUT_ANALOGIZER_BIN_HERE.txt"] = (
+        "Copy analogizer.bin (made with Analogizer Toolbox) into this folder.\n").encode()
+
     renamed = not a.keep_id
     notice = [
         "World Rally (Gaelco, 1993) for Analogue Pocket - Analogizer build",
