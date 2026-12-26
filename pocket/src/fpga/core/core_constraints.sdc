@@ -6,15 +6,16 @@
 
 # ------------------------------------------------------------------ clocks
 #
-# The PLL's output counters, by the path derive_pll_clocks gives them. The
+# The PLL's output counters, by the path derive_pll_clocks gives them
+# (cyclonev_pll|counter[n] because the PLL is the reconfigurable Cyclone V one). The
 # path is core_top's `mp1` -> mf_pllbase's `mf_pllbase_inst` -> `altera_pll_i`;
 # renaming any level silently breaks every line below, so it is checked.
 set pll_path {ic|mp1|mf_pllbase_inst|altera_pll_i}
-set clk_core     [get_clocks -nowarn "${pll_path}|general\[0\].gpll~PLL_OUTPUT_COUNTER|divclk"]
-set clk_sdram    [get_clocks -nowarn "${pll_path}|general\[1\].gpll~PLL_OUTPUT_COUNTER|divclk"]
-set clk_sdram_ps [get_clocks -nowarn "${pll_path}|general\[2\].gpll~PLL_OUTPUT_COUNTER|divclk"]
-set clk_vid      [get_clocks -nowarn "${pll_path}|general\[3\].gpll~PLL_OUTPUT_COUNTER|divclk"]
-set clk_vid90    [get_clocks -nowarn "${pll_path}|general\[4\].gpll~PLL_OUTPUT_COUNTER|divclk"]
+set clk_core     [get_clocks -nowarn "${pll_path}|cyclonev_pll|counter\[0\].output_counter|divclk"]
+set clk_sdram    [get_clocks -nowarn "${pll_path}|cyclonev_pll|counter\[1\].output_counter|divclk"]
+set clk_sdram_ps [get_clocks -nowarn "${pll_path}|cyclonev_pll|counter\[2\].output_counter|divclk"]
+set clk_vid      [get_clocks -nowarn "${pll_path}|cyclonev_pll|counter\[3\].output_counter|divclk"]
+set clk_vid90    [get_clocks -nowarn "${pll_path}|cyclonev_pll|counter\[4\].output_counter|divclk"]
 
 # An empty collection turns set_clock_groups and set_multicycle_path into
 # silent no-ops and the build "passes" untimed. Here that is an error, not a
@@ -32,7 +33,7 @@ foreach {name c} [list core $clk_core sdram $clk_sdram sdram_ps $clk_sdram_ps \
 # the pin-side clock carries the real output delay and the I/O constraints
 # below are relative to the clock edge at the pin.
 create_generated_clock -name dram_clk_pin \
-    -source [get_pins "${pll_path}|general\[2\].gpll~PLL_OUTPUT_COUNTER|divclk"] \
+    -source [get_pins "${pll_path}|cyclonev_pll|counter\[2\].output_counter|divclk"] \
     [get_ports {dram_clk}]
 
 # ---------------------------------------------------------- clock groups

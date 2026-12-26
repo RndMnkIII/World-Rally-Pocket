@@ -92,6 +92,8 @@ jobs:
           python3 tools/analogizer_ci/annotate.py notice "Fitter summary" $o/ap_core.fit.summary
           python3 tools/analogizer_ci/annotate.py notice "Timing summary" $o/ap_core.sta.summary "^(Type|Slack)"
           if [ ! -f $o/ap_core.fit.summary ]; then
+            # the reason of a failed fit, in the job log (the report files are an artifact)
+            grep -hE -A6 "^ *(Info: )?Error \(1[0-9]+\)|Error \((11|12|14|15|17|18)[0-9]{3}\)" $o/*.fit.rpt 2>/dev/null | head -80 || true
             grep -hE "^Error" $o/*.map.rpt $o/*.fit.rpt build/pocket/quartus/compile.log 2>/dev/null | head -40 > errors.txt || true
             python3 tools/analogizer_ci/annotate.py error "Quartus errors" errors.txt
           fi
