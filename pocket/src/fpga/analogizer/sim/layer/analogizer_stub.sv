@@ -1,5 +1,5 @@
 // generated from the header of rtl/openFPGA_Pocket_Analogizer.v (layer bench only)
-module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parameter LINE_LENGTH, parameter ADDRESS_ANALOGIZER_CONFIG=8'hF7, parameter N64_PADS=2) (
+module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parameter LINE_LENGTH, parameter ADDRESS_ANALOGIZER_CONFIG=8'hF7, parameter N64_PADS=2, parameter STICK_Y_DIRS=1) (
 	input  wire clk_74a,
 	input  wire i_clk,
 	input  wire i_rst_apf, //active High (i_clk domain)

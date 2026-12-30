@@ -55,16 +55,16 @@ pad is not read.
 
 | Function | Pocket | N64 pad | PlayStation pad |
 |---|---|---|---|
-| Steer | D-pad | D-pad or stick | D-pad or either analog stick |
+| Steer | D-pad | D-pad or stick (X axis) | D-pad or either analog stick (X axis) |
 | Accelerate | A | A | ○ |
 | Change gear (player 1: each press toggles low / high) | B | B | ✕ |
 | Insert coin | Select | Z | Select |
 | Start | Start | Start | Start |
 
 The other buttons (N64 C buttons, L, R; PlayStation L1/L2/R1/R2 and △ □) do nothing in this game.
-The board has no analog steering, so a SNAC analog stick steers as a D-pad: the N64 stick counts as left or right
-past about 40 % of its travel, the PlayStation left stick past half of it. The Pocket's **Stick Input** setting does
-not apply here.
+The board has no analog steering, so a SNAC analog stick steers as a D-pad, left and right only: the stick's Y axis is
+ignored. The N64 stick counts past about 40 % of its travel, the PlayStation left stick past half of it. The D-pad itself
+is unchanged. The Pocket's **Stick Input** setting does not apply here.
 
 ## Source changes
 

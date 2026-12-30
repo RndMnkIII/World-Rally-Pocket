@@ -52,6 +52,7 @@ module analogizer_n64 #(
     parameter int SLOT_US       = 250,          // a port's slot (a poll takes about 175 us, 140 for an empty port)
     parameter int MISS          = 32,           // polls without a reply before a pad is gone
     parameter int FIRST_WAIT_US = 100,          // how long the first bit of a reply is waited for
+    parameter bit STICK_Y_DIRS  = 1,            // 0: only the stick's X axis sets direction bits
     parameter int STICK_TH      = 32            // stick -> direction threshold (signed, +-80 full scale)
 ) (
     input  wire         i_clk,
@@ -190,8 +191,8 @@ function [15:0] to_pocket(input [15:0] b, input [15:0] s, input sd);
     begin
         x     = {s[7],  s[7:0]};
         y     = {s[15], s[15:8]};
-        up    = b[11] | (sd & (y >  STICK_TH));
-        down  = b[10] | (sd & (y < -STICK_TH));
+        up    = b[11] | (sd & STICK_Y_DIRS & (y >  STICK_TH));
+        down  = b[10] | (sd & STICK_Y_DIRS & (y < -STICK_TH));
         left  = b[9]  | (sd & (x < -STICK_TH));
         right = b[8]  | (sd & (x >  STICK_TH));
         //          start  select  R3    L3    R2    L2    R1    L1    Y     X     B      A      dirs

@@ -77,7 +77,7 @@
 `default_nettype none
 `timescale 1ns / 1ps
 
-module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, parameter N64_PADS=2)
+module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, parameter N64_PADS=2, parameter STICK_Y_DIRS=1)
 (
     input wire i_clk, //Core Master Freq.
     input wire i_rst, //Core general reset
@@ -246,7 +246,7 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000, p
     wire  [7:4] n64_bk0_out;
     wire  [3:0] n64_present;
     wire [63:0] n64_key, n64_joy;
-    analogizer_n64 #(.CLK_HZ(MASTER_CLK_FREQ), .N_PADS(N64_PADS)) n64
+    analogizer_n64 #(.CLK_HZ(MASTER_CLK_FREQ), .N_PADS(N64_PADS), .STICK_Y_DIRS(STICK_Y_DIRS)) n64
     (
         .i_clk(i_clk),
         .i_ena(n64_sel),

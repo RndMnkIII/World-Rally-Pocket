@@ -49,6 +49,7 @@ module analogizer_layer #(
     parameter [26:0]  COLORBURST_RANGE = {7'd40, 10'd200, 10'd240}, // {start, NTSC end, PAL end} in clk_vid cycles
     parameter [15:0]  CONFIG_SLOT_ID   = 16'd10,      // data.json id of analogizer.bin
     parameter [7:0]   CONFIG_ADDR      = 8'hF7,       // data.json address 0xF7000000
+    parameter         STICK_Y_DIRS     = 1'b1,        // 0: a stick moves left/right only, never up/down
     parameter integer N64_PADS         = 2,           // N64 pads (SNAC type 0x15) the core polls: 1..4 (ports above it are left alone)
     parameter integer GUN_X_ORG        = 82,          // GunCon: 8 MHz periods from the hsync edge to pixel 0
     parameter integer GUN_Y_ORG        = 21,          // GunCon: lines from the vsync edge to line 0
@@ -244,7 +245,8 @@ openFPGA_Pocket_Analogizer #(
     .MASTER_CLK_FREQ           ( MASTER_CLK_FREQ ),
     .LINE_LENGTH               ( LINE_LENGTH     ),
     .ADDRESS_ANALOGIZER_CONFIG ( CONFIG_ADDR     ),
-    .N64_PADS                  ( N64_PADS        )
+    .N64_PADS                  ( N64_PADS        ),
+    .STICK_Y_DIRS              ( STICK_Y_DIRS    )
 ) analogizer (
     .clk_74a                   ( clk_74a               ),
     .i_clk                     ( clk_vid               ),
@@ -380,8 +382,8 @@ wire snac_has_sticks    = snac_is_psx_analog || snac_is_n64;
 function automatic [15:0] snac_pad(input [15:0] btn, input [31:0] joy, input stick_dirs);
     reg up, down, left, right;
     begin
-        up    = btn[0] | (stick_dirs & (joy[15:8] < 8'h40));
-        down  = btn[1] | (stick_dirs & (joy[15:8] > 8'hC0));
+        up    = btn[0] | (stick_dirs & STICK_Y_DIRS & (joy[15:8] < 8'h40));
+        down  = btn[1] | (stick_dirs & STICK_Y_DIRS & (joy[15:8] > 8'hC0));
         left  = btn[2] | (stick_dirs & (joy[7:0]  < 8'h40));
         right = btn[3] | (stick_dirs & (joy[7:0]  > 8'hC0));
         snac_pad = {btn[15:4], right, left, down, up};

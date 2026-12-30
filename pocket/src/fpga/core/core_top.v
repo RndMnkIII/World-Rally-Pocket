@@ -1195,7 +1195,8 @@ analogizer_layer #(
     .COLORBURST_RANGE ( {7'd40, 10'd200, 10'd240} ),  // 0.83 us after hsync; 3.3 us NTSC, 4.2 us PAL
     .CONFIG_SLOT_ID   ( 16'd10 ),
     .CONFIG_ADDR      ( 8'hF7 ),
-    .N64_PADS         ( 2 )
+    .N64_PADS         ( 2 ),
+    .STICK_Y_DIRS     ( 1'b0 )                        // steering: the stick's X axis only
 ) u_analogizer (
     .clk_74a ( clk_74a ), .reset_n ( reset_n ), .pll_locked ( pll_core_locked ),
     .bridge_endian_little ( bridge_endian_little ), .bridge_addr ( bridge_addr ),

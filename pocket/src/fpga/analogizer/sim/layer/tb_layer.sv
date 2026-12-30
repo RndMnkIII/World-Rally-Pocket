@@ -16,7 +16,7 @@ module tb_layer;
     wire  [7:4]  b0;
     wire         p30, p31;
 
-    analogizer_layer #(.MASTER_CLK_FREQ(50_000_000)) dut (
+    analogizer_layer #(.MASTER_CLK_FREQ(50_000_000), .STICK_Y_DIRS(1'b0)) dut (
         .clk_74a(clk74), .reset_n(1'b1), .pll_locked(1'b1),
         .bridge_endian_little(1'b0), .bridge_addr(32'd0), .bridge_rd(1'b0), .bridge_wr(1'b0), .bridge_wr_data(32'd0),
         .bridge_rd_hit(), .bridge_rd_data(),
@@ -75,8 +75,8 @@ module tb_layer;
         set(1, 5'h01, 2'd1, 1'b0);                       // P1 -> P2
         check("DB15 ->P2: P1 untouched", o1, k1); check("DB15 ->P2: P2 keys, type 2", o2, 32'h2000_0011);
 
-        set(1, 5'h12, 2'd0, 1'b0);                       // PSX analog, digital use: stick moves the d-pad bits
-        check("PSX d-pad: keys", o1, 32'h1000_0017);     // up (pad) + down (stick) + left (stick) + A
+        set(1, 5'h12, 2'd0, 1'b0);                       // PSX analog, digital use: stick X moves left/right, Y is ignored
+        check("PSX d-pad: keys", o1, 32'h1000_0015);     // up (pad) + left (stick) + A; no down from the stick
         check("PSX d-pad: joy", oj1, 32'h20C0_FF00);
         set(1, 5'h13, 2'd0, 1'b1);                       // analog use: d-pad bits are the pad's only
         check("PSX analog: keys", o1, 32'h1000_0011);
